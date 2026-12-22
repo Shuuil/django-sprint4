@@ -72,7 +72,6 @@ def CommentModelAdapter(CommentModel: type) -> CommentModelAdapterT:
                     :COMMENT_TEXT_DISPLAY_LEN_FOR_TESTS
                 ]
 
-    # checking expected fields exist
     _comment_model_cls_adapter = _CommentModelAdapter(CommentModel)
     fields = {"text", "post", "author", "created_at"}
     for field in fields:

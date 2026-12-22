@@ -20,6 +20,10 @@ urlpatterns = [
 handler404 = 'pages.views.page_not_found'
 handler500 = 'pages.views.server_error'
 
+if not settings.DEBUG:
+    from django.views.static import serve
+    urlpatterns += [path('media/<path:path>', serve, {'document_root': settings.MEDIA_ROOT})]
+
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

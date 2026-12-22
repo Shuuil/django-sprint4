@@ -1,13 +1,12 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserChangeForm
-from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import UpdateView
 
-from core.constants import POSTS_BY_PAGE
+from core.pagination import paginate_posts
 from .forms import CommentForm, PostForm
 from .models import Category, Comment, Post
 
@@ -26,8 +25,7 @@ def filtered_select_posts(posts):
 
 def index(request):
     post_list = filtered_select_posts(Post.objects)
-    paginator = Paginator(post_list, POSTS_BY_PAGE)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    page_obj = paginate_posts(request, post_list)
     return render(request, 'blog/index.html', {'page_obj': page_obj})
 
 
@@ -52,8 +50,7 @@ def category_posts(request, category_slug):
         Category, slug=category_slug, is_published=True
     )
     post_list = filtered_select_posts(category.posts)
-    paginator = Paginator(post_list, POSTS_BY_PAGE)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    page_obj = paginate_posts(request, post_list)
     return render(request, 'blog/category.html', {
         'page_obj': page_obj,
         'category': category
@@ -135,8 +132,7 @@ def delete_comment(request, post_id, comment_id):
 def profile_view(request, username):
     profile = get_object_or_404(User, username=username)
     posts = profile.posts.order_by('-pub_date')
-    paginator = Paginator(posts, POSTS_BY_PAGE)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    page_obj = paginate_posts(request, posts)
     return render(request, 'blog/profile.html', {
         'profile': profile,
         'page_obj': page_obj,

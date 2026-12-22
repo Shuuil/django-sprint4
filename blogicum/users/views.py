@@ -1,12 +1,11 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
-from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView
 
-from core.constants import POSTS_BY_PAGE
+from core.pagination import paginate_posts
 
 User = get_user_model()
 
@@ -20,8 +19,7 @@ class RegistrationView(CreateView):
 def profile_view(request, username):
     profile = get_object_or_404(User, username=username)
     posts = profile.posts.all()
-    paginator = Paginator(posts, POSTS_BY_PAGE)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    page_obj = paginate_posts(request, posts)
     return render(request, 'blog/profile.html', {
         'profile': profile,
         'page_obj': page_obj,
