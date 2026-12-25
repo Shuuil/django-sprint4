@@ -47,21 +47,18 @@ class Post(PublishedAndCreatedAt):
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        verbose_name='Автор публикации',
-        related_name='posts'
+        verbose_name='Автор публикации'
     )
     location = models.ForeignKey(
         Location,
         blank=True, null=True,
         on_delete=models.SET_NULL,
-        verbose_name='Местоположение',
-        related_name='posts'
+        verbose_name='Местоположение'
     )
     category = models.ForeignKey(
         Category, null=True,
         on_delete=models.SET_NULL,
-        verbose_name='Категория',
-        related_name='posts'
+        verbose_name='Категория'
     )
     image = models.ImageField('Изображение', upload_to='posts/', blank=True)
 

@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserChangeForm
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -13,10 +14,13 @@ from .models import Category, Comment, Post
 User = get_user_model()
 
 
-def filtered_select_posts(posts):
-    return posts.select_related(
+def get_posts_queryset(posts, published_only=True):
+    posts = posts.select_related(
         'author', 'category', 'location'
-    ).filter(
+    ).annotate(comment_count=Count('comments')).order_by('-pub_date')
+    if not published_only:
+        return posts
+    return posts.filter(
         is_published=True,
         pub_date__lte=timezone.now(),
         category__is_published=True
@@ -24,7 +28,7 @@ def filtered_select_posts(posts):
 
 
 def index(request):
-    post_list = filtered_select_posts(Post.objects)
+    post_list = get_posts_queryset(Post.objects)
     page_obj = paginate_posts(request, post_list)
     return render(request, 'blog/index.html', {'page_obj': page_obj})
 
@@ -33,7 +37,7 @@ def post_detail(request, post_id):
     post = get_object_or_404(Post, id=post_id)
     if post.author != request.user:
         post = get_object_or_404(
-            filtered_select_posts(Post.objects),
+            get_posts_queryset(Post.objects),
             id=post_id
         )
     comments = post.comments.select_related('author').all()
@@ -49,7 +53,7 @@ def category_posts(request, category_slug):
     category = get_object_or_404(
         Category, slug=category_slug, is_published=True
     )
-    post_list = filtered_select_posts(category.posts)
+    post_list = get_posts_queryset(category.posts)
     page_obj = paginate_posts(request, post_list)
     return render(request, 'blog/category.html', {
         'page_obj': page_obj,
@@ -74,6 +78,10 @@ def post_edit(request, post_id):
     if post.author != request.user:
         return redirect('blog:post_detail', post_id=post_id)
     form = PostForm(request.POST or None, request.FILES or None, instance=post)
+    if post.category_id is None:
+        form.fields['category'].help_text = (
+            'Категория была удалена администратором. Выберите новую категорию.'
+        )
     if form.is_valid():
         form.save()
         return redirect('blog:post_detail', post_id=post_id)
@@ -89,7 +97,7 @@ def post_delete(request, post_id):
         post.delete()
         return redirect('users:profile', username=request.user.username)
     return render(request, 'blog/create.html', {
-        'form': PostForm(instance=post),
+        'post': post,
     })
 
 
@@ -131,7 +139,9 @@ def delete_comment(request, post_id, comment_id):
 
 def profile_view(request, username):
     profile = get_object_or_404(User, username=username)
-    posts = profile.posts.order_by('-pub_date')
+    posts = get_posts_queryset(
+        profile.posts, published_only=request.user != profile
+    )
     page_obj = paginate_posts(request, posts)
     return render(request, 'blog/profile.html', {
         'profile': profile,
